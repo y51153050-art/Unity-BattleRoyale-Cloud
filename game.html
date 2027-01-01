@@ -344,9 +344,9 @@ for (let i = 0; i < maxAlive; i++) {
 
 function spawnBot(b, initial) {
   let p;
-  for (let t = 0; t < 30; t++) {
-    p = randPoint(14, 72);
-    if (initial || Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > 45) break;
+  for (let t = 0; t < 50; t++) {
+    p = randPoint(18, 72);
+    if (Math.hypot(p.x - player.pos.x, p.z - player.pos.z) > (initial ? 30 : 45)) break;
   }
   b.pos.set(p.x, heightAt(p.x, p.z), p.z);
   b.hp = 60; b.alive = true; b.root.visible = true;
@@ -607,7 +607,9 @@ function updatePlayer(dt) {
   if (firing) tryShoot();
 }
 
+let botHitCooldown = 0;
 function updateBots(dt) {
+  botHitCooldown = Math.max(0, botHitCooldown - dt);
   for (const b of bots) {
     if (!b.alive) {
       b.respawn -= dt;
@@ -617,8 +619,8 @@ function updateBots(dt) {
     const dx = player.pos.x - b.pos.x, dz = player.pos.z - b.pos.z;
     const dist = Math.hypot(dx, dz);
     let tx = b.target.x, tz = b.target.z, speed = 2.3;
-    const chasing = dist < 44 && !player.dead;
-    if (chasing) { tx = player.pos.x; tz = player.pos.z; speed = dist > 16 ? 3.6 : 1.4; }
+    const chasing = dist < 28 && !player.dead;
+    if (chasing) { tx = player.pos.x; tz = player.pos.z; speed = dist > 16 ? 3.1 : 1.1; }
 
     const ddx = tx - b.pos.x, ddz = tz - b.pos.z, dl = Math.hypot(ddx, ddz);
     if (dl < 1.4) b.target = randPoint(8, 72);
@@ -646,17 +648,17 @@ function updateBots(dt) {
       b.root.scale.setScalar(1 + b.hitT * 0.5);
     } else b.root.scale.setScalar(1);
 
-    if (chasing) {
+    if (chasing && dist < 24) {
       b.shootCd -= dt;
       if (b.shootCd <= 0) {
-        b.shootCd = 1.5 + Math.random() * 1.7;
+        b.shootCd = 2.6 + Math.random() * 2.8;
         const from = new THREE.Vector3(b.pos.x, b.pos.y + 1.25, b.pos.z);
-        const hit = Math.random() < 0.32;
+        const hit = Math.random() < 0.18;
         const to = hit
           ? new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z)
           : new THREE.Vector3(player.pos.x + (Math.random() - 0.5) * 3.4, player.pos.y + 1.1 + Math.random() * 1.4, player.pos.z + (Math.random() - 0.5) * 3.4);
         spawnTracer(from, to, true);
-        if (hit) damagePlayer(6 + Math.random() * 8);
+        if (hit && botHitCooldown <= 0) { botHitCooldown = 0.8; damagePlayer(4 + Math.random() * 5); }
       }
     }
   }
