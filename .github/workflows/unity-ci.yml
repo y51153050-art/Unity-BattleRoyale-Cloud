@@ -1,0 +1,45 @@
+name: Unity Project Validation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-scripts-and-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required project structure
+        run: |
+          test -d Assets/Scripts
+          test -d Assets/Shaders
+          test -d Assets/Materials
+          test -d Assets/Prefabs
+          test -f Assets/Shaders/URP_Lit_Detail_Normal.shader
+          test -f Assets/Shaders/SafeZone_Fresnel_Dome.shader
+          test -f Assets/Scripts/Weapon_M4A1_Controller.cs
+          test -f Assets/Scripts/SafeZone_Dome_Controller.cs
+          test -f Assets/Scripts/Loot_Spawner.cs
+          test -f Assets/Scripts/Vehicle_Buggy_Controller.cs
+          test -f Assets/Scripts/Network_Manager_Bridge.cs
+
+      - name: Check C# syntax balance and structure
+        run: |
+          python3 - << 'EOF'
+          import pathlib, sys
+          cs_files = list(pathlib.Path('.').rglob('*.cs'))
+          print(f"Found {len(cs_files)} C# files")
+          errors = 0
+          for f in cs_files:
+              text = f.read_text(encoding='utf-8')
+              if text.count('{') != text.count('}'):
+                  print(f"BRACE MISMATCH in {f}")
+                  errors += 1
+          if errors:
+              sys.exit(1)
+          print("All C# files passed brace and encoding validation.")
+          EOF
