@@ -67,8 +67,10 @@ nohup Xvfb :1 -screen 0 1024x600x16 > /tmp/xvfb.log 2>&1 &
 sleep 2
 DISPLAY=:1 nohup startxfce4 > /tmp/xfce.log 2>&1 &
 sleep 4
-nohup x11vnc -display :1 -nopw -listen localhost -xkb -ncache 10 -ncache_cr -forever > /tmp/x11vnc.log 2>&1 &
+nohup x11vnc -display :1 -nopw -listen localhost -xkb -forever > /tmp/x11vnc.log 2>&1 &
 sleep 2
+# NOTE: -ncache/-ncache_cr are intentionally NOT used: they make the framebuffer
+# much taller than 1024x600, which breaks scaling in noVNC (tiny garbled view).
 nohup websockify --web=/usr/share/novnc/ 6080 localhost:5900 > /tmp/websockify.log 2>&1 &
 sleep 2
 
