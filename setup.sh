@@ -7,8 +7,22 @@
 # =====================================================================
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
+APT="sudo DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true apt-get -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
 
-echo "=== [0/6] sync repo + move C# scripts into GameScripts/ ==="
+echo "=== [0/6] preseed debconf + repair any interrupted dpkg state ==="
+printf '%s\n' \
+  "keyboard-configuration keyboard-configuration/modelcode string pc105" \
+  "keyboard-configuration keyboard-configuration/layoutcode string us" \
+  "keyboard-configuration keyboard-configuration/variantcode string" \
+  "keyboard-configuration keyboard-configuration/xkb-keymap select us" \
+  "keyboard-configuration keyboard-configuration/store_defaults_in_debconf_db boolean true" \
+  "console-setup console-setup/charmap47 select UTF-8" \
+  "tzdata tzdata/Areas select Etc" \
+  "tzdata tzdata/Zones/Etc select UTC" \
+  | sudo debconf-set-selections
+sudo DEBIAN_FRONTEND=noninteractive dpkg --configure -a
+
+echo "=== [0b/6] sync repo + move C# scripts into GameScripts/ ==="
 cd "$(dirname "$0")"
 git pull --ff-only 2>/dev/null || true
 mkdir -p GameScripts
@@ -25,14 +39,14 @@ fi
 ls -la GameScripts || true
 
 echo "=== [1/6] apt update + XFCE / noVNC stack ==="
-sudo apt-get update -y
-sudo apt-get install -y xfce4 xfce4-goodies novnc websockify x11vnc xvfb gnupg wget ca-certificates dbus-x11
+$APT update -y
+$APT install -y xfce4 xfce4-goodies novnc websockify x11vnc xvfb gnupg wget ca-certificates dbus-x11
 
-echo "=== [2/5] Unity Hub repository + install ==="
+echo "=== [2/6] Unity Hub repository + install ==="
 wget -qO - https://hub.unity3d.com/linux/keys/public | gpg --dearmor | sudo tee /usr/share/keyrings/Unity_Technologies_ApS.gpg > /dev/null
 sudo sh -c 'echo "deb [signed-by=/usr/share/keyrings/Unity_Technologies_ApS.gpg] https://hub.unity3d.com/linux/repos/deb stable main" > /etc/apt/sources.list.d/unityhub.list'
-sudo apt-get update -y
-if ! sudo apt-get install -y unityhub; then
+$APT update -y
+if ! $APT install -y unityhub; then
   echo "WARN: unityhub apt install failed - will try AppImage fallback"
   mkdir -p "$HOME/Applications"
   wget -q -O "$HOME/Applications/UnityHub.AppImage" "https://public-cdn.cloud.unity3d.com/hub/prod/UnityHub.AppImage" \
